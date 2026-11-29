@@ -1,5 +1,6 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import snsProfile from '../lib/sns-profile.json' with {type:'json'};
 import {fresh,insist,transition,view,reserve} from '../lib/game.js';
 import {create,update} from '../lib/store.js';
 
@@ -8,6 +9,10 @@ const behavior = readFileSync(new URL('../lib/behavior_ko.txt',import.meta.url),
 async function reply(r) {
   const context = {별명:r.aliases.bot, 주제:r.topic, 첫발화:!r.messages.some(m=>m.author===r.aliases.bot),
     채팅:r.messages.slice(-16).map(({author,text})=>({author,text}))};
+  const previous = r.messages.at(-1);
+  if (previous && previous.author !== r.aliases.bot) {
+    context.답장길이참고 = {중앙값:snsProfile.median, 상위사분위수:snsProfile.upperQuartile};
+  }
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
     method:'POST',signal:AbortSignal.timeout(9000),
