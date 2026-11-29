@@ -1,1 +1,10 @@
-{"framework":null,"outputDirectory":"public","functions":{"api/game.js":{"maxDuration":30}}}
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/game.js": {
+      "maxDuration": 30,
+      "includeFiles": "lib/behavior_ko.txt"
+    }
+  }
+}

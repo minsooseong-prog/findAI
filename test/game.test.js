@@ -11,8 +11,13 @@ test('two players complete a round through the API, including a simulated Gemini
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.match(url,/generateContent$/);
     assert.match(options.body,/떡볶이/);
+    const body = JSON.parse(options.body);
+    const ctx = JSON.parse(body.contents[0].parts[0].text);
+    assert.equal(ctx.첫발화,calls === 0);
+    assert.match(body.systemInstruction.parts[0].text,/해요체 존댓말/);
+    assert.match(body.systemInstruction.parts[0].text,/실시간 대화 유형 분석/);
     calls++;
-    return Response.json({candidates:[{content:{parts:[{text:'난 어묵도 같이 먹어'}]}}]});
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(calls===1 ? {action:'reply',text:'저는 어묵도 같이 먹어요'} : {action:'skip',text:''})}]}}]});
   });
   const a='a'.repeat(64), b='b'.repeat(64);
   let code;
@@ -35,7 +40,12 @@ test('two players complete a round through the API, including a simulated Gemini
   now+=12000;
   const reads=await Promise.all([call(a,'poll'),call(b,'poll')]);
   assert.equal(calls,1);
-  assert.ok(reads.some(s=>s.messages.some(m=>m.author===bot && m.text==='난 어묵도 같이 먹어')));
+  assert.ok(reads.some(s=>s.messages.some(m=>m.author===bot && m.text==='저는 어묵도 같이 먹어요')));
+  now+=26000;
+  const skipped=await call(a,'poll');
+  assert.equal(calls,2);
+  assert.equal(skipped.messages.length,2);
+  assert.equal(skipped.serviceError,false);
   now=start.deadline;
   assert.equal((await call(a,'poll')).phase,'vote');
   await call(a,'vote',bot);
