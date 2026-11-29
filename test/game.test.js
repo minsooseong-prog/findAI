@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/game.js';
+import snsProfile from '../lib/sns-profile.json' with {type:'json'};
 import {fresh,transition,view} from '../lib/game.js';
 
 test('two players complete a round through the API, including a simulated Gemini response', async t=>{
@@ -14,6 +15,8 @@ test('two players complete a round through the API, including a simulated Gemini
     const body = JSON.parse(options.body);
     const ctx = JSON.parse(body.contents[0].parts[0].text);
     assert.equal(ctx.첫발화,calls === 0);
+    assert.deepEqual(ctx.답장길이참고,{중앙값:snsProfile.median,상위사분위수:snsProfile.upperQuartile});
+    assert.ok(snsProfile.median > 0 && snsProfile.upperQuartile >= snsProfile.median);
     assert.match(body.systemInstruction.parts[0].text,/해요체 존댓말/);
     assert.match(body.systemInstruction.parts[0].text,/실시간 대화 유형 분석/);
     calls++;
@@ -36,15 +39,16 @@ test('two players complete a round through the API, including a simulated Gemini
   assert.ok(bot);
   assert.ok(!Object.hasOwn(start,'bot'));
   assert.equal((await call('c'.repeat(64),'poll')).status,403);
-  await call(a,'send','나는 떡볶이');
+  await call(a,'send','나는 떡볶이! 보리는요?');
   now+=12000;
   const reads=await Promise.all([call(a,'poll'),call(b,'poll')]);
   assert.equal(calls,1);
   assert.ok(reads.some(s=>s.messages.some(m=>m.author===bot && m.text==='저는 어묵도 같이 먹어요')));
   now+=26000;
+  await call(b,'send','나는 김밥');
   const skipped=await call(a,'poll');
   assert.equal(calls,2);
-  assert.equal(skipped.messages.length,2);
+  assert.equal(skipped.messages.length,3);
   assert.equal(skipped.serviceError,false);
   now=start.deadline;
   assert.equal((await call(a,'poll')).phase,'vote');
