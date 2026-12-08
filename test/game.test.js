@@ -77,7 +77,12 @@ test('the vote deadline reveals the result when a player disconnects',()=>{
   const r=fresh('alice');
   transition(r,'bob','join');
   transition(r,'alice','start',null,0);
-  transition(r,'alice','poll',null,225000);
+  transition(r,'alice','poll',null,119999);
+  assert.equal(r.phase,'talk');
+  transition(r,'alice','poll',null,120000);
+  assert.equal(r.phase,'vote');
+  assert.equal(r.deadline,165000);
+  transition(r,'alice','poll',null,165000);
   assert.equal(r.phase,'result');
   assert.equal(view(r,'alice').caught,false);
 });
@@ -91,6 +96,6 @@ test('a full lobby starts and completes a round with twelve people and one AI',(
   const state=view(room,'p0');
   assert.equal(state.count,12);
   assert.equal(new Set(state.candidates).size,13);
-  for(let i=0;i<12;i++) transition(room,'p'+i,'vote',room.aliases.bot,180000);
+  for(let i=0;i<12;i++) transition(room,'p'+i,'vote',room.aliases.bot,120000);
   assert.equal(view(room,'p0').tally[room.aliases.bot],12);
 });
